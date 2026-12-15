@@ -1,0 +1,3 @@
+# DuckDB database files: rebuild with `duckdb etenders.duckdb < sql/run_all.sql`
+*.duckdb
+*.duckdb.wal

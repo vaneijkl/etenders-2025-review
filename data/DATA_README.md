@@ -1,0 +1,22 @@
+# Raw data: eTenders 2025 (trimmed copy)
+
+Source: National Treasury eTenders OCDS open data, 2025 CSV file, from the Open Contracting Partnership data registry: https://data.open-contracting.org/en/publication/143
+
+## Files (in `2025/`)
+
+| File | Rows | Notes |
+|---|---|---|
+| `main.csv` | 7,214 | One compiled record per tender. Contact details and two free-text columns removed (see below). |
+| `awards.csv` | 2,043 | Unchanged from the source file. |
+| `awards_suppliers.csv` | 2,043 | Unchanged from the source file. Supplier names are as published. |
+| `contracts.csv` | 413 | Unchanged from the source file. |
+
+Only these four files are needed to reproduce the analysis (see the project README).
+
+## What was changed
+
+- `main.csv`: the four columns `tender_contactPerson_name`, `tender_contactPerson_email`, `tender_contactPerson_faxNumber` and `tender_contactPerson_telephoneNumber` were removed.
+- `main.csv`: the free-text columns `tender_specialConditions` and `tender_briefingSession_venue` were removed. They often held officials' phone numbers and online briefing-meeting IDs, passcodes and links. No query uses them.
+- `main.csv`: in the remaining free-text columns, `tender_description` and `tender_deliveryLocation`, email addresses and South African phone numbers were replaced with `[email removed]` and `[phone removed]`. One briefing-meeting ID and passcode in `tender_description` were replaced with `[removed]`. The replacements were made by pattern matching, so a few personal details (for example a name written in plain text) may remain.
+- No other value was changed. Tender references (`tender_title`), ids, dates, statuses and all award and contract values are exactly as in the source.
+- The analysis gives identical results on this trimmed copy (2,043 awards, 785 with at least one flag).
