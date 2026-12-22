@@ -1,7 +1,7 @@
 -- 03 Build the cleaned table and the flagged view.
 -- One row per award (2,043). Raw values are kept; flag columns sit beside them. Nothing is rescaled.
 -- Supplier names: trimmed; outer brackets removed only when they wrap the whole name, so
--- '(ALL ROUND SERVICES (PTY) LTD.)' -> 'ALL ROUND SERVICES (PTY) LTD.' but '(A) ... - (B)' is kept as published.
+-- '(EXAMPLE TRADING (PTY) LTD.)' -> 'EXAMPLE TRADING (PTY) LTD.' but '(A) ... - (B)' is kept as published.
 -- The pattern reads: '(' then any mix of non-brackets and complete '(...)' pairs, then ')'. If it matches,
 -- the name is replaced by what is inside (\1); if not, the name is left as it is.
 -- The cleaned name is for display only: flags read the raw name and grouping uses supplier_id.

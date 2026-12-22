@@ -33,7 +33,7 @@ The same file guards the numeric casts. A value that fails to cast becomes `NULL
 `clean_awards` has one row per award (2,043). Raw values stay in `award_value_raw` and `contract_value_raw`, with flag columns beside them. Nothing is rescaled.
 
 - **Value flags compare numbers, not text.** `'0'`, `'0.0'` and `'0.00'` all count as zero. In this file text and numeric comparison agree (58 zeros, 355 mismatches), because no value has a decimal point, leading zero or space.
-- **Supplier names** are trimmed. Outer brackets are removed only when they wrap the whole name: `(ALL ROUND SERVICES (PTY) LTD.)` becomes `ALL ROUND SERVICES (PTY) LTD.`, but a name listing several bracketed companies, such as `(A) … - (B)`, is kept as published. The cleaned name is for display only: flags read the raw name and grouping uses `supplier_id`.
+- **Supplier names** are trimmed. Outer brackets are removed only when they wrap the whole name: `(EXAMPLE TRADING (PTY) LTD.)` becomes `EXAMPLE TRADING (PTY) LTD.`, but a name listing several bracketed companies, such as `(A) … - (B)`, is kept as published. The cleaned name is for display only: flags read the raw name and grouping uses `supplier_id`.
 - **`DOUBLE`** stores every value here exactly: the largest is under R100 billion, far below 2<sup>53</sup>.
 - **`any_flag`**, in the view `clean_awards_flagged`, is true when any of the seven `flag_*` columns is true. `has_contract` is not a flag.
 
@@ -59,7 +59,7 @@ The flags overlap, so they add up to more than 785. `any_flag` + `no_flag` must 
 
 This finds awards whose value is the contract value with extra digits appended. The values are compared as **text on purpose**: one value is a prefix of the other, and the difference in length counts the extra digits, which a numeric comparison would hide. That is safe only because no value has a decimal point, leading zero or space, which the same file checks (both counts 0).
 
-Expected: 1 extra digit 133 · 2 extra digits 145 · 4 extra digits 1 (279 of the 355 non-zero mismatches).
+Expected: 1 extra digit 133 · 2 extra digits 145 · 4 extra digits 1 (279 of the 355 non-zero mismatches). In 145 of the 279, the added digits are not all zeros. The same check is in [`check_expected.sql`](sql/check_expected.sql).
 
 The same file computes the headline. For the 355 awards with a non-zero linked contract, awards total **R287.0 billion** against **R3.8 billion** in contracts (75.5×), and the median award is 10.0× its contract. This is illustrative: contract values are not verified either, though in every spot check a linked contract matched the published amount in whole rand.
 

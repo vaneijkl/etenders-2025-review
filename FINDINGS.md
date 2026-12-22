@@ -55,7 +55,7 @@ Across all 2,043 awards, 785 (38.4%) carry at least one flag, meaning raw award 
 | **Any flag** | **785** | **38.4%** | |
 | No flag raised | 1,258 | 61.6% | See note below |
 
-**Reading the unflagged group:** Because all 413 awards with a linked contract are already flagged, the 1,258 unflagged awards are strictly those with no linked contract to compare against. "No flag" simply means none of these checks fired, not that a value is accurate, since a rescaled amount within plausible bounds would pass every check.
+**Reading the unflagged group:** Because all 413 awards with a linked contract are already flagged, the 1,258 unflagged awards are strictly those with no linked contract to compare against. "No flag" simply means none of these checks fired, not that a value is accurate, since a rescaled amount within plausible bounds would pass every check. The flag rate is 100% (413 of 413) with a linked contract and 22.8% (372 of 1,630) without one, so comparing flag counts between buyers partly measures who publishes contracts.
 
 ### Other observations
 
@@ -72,7 +72,7 @@ Each item below is a lead to inspect at source, not a conclusion about any buyer
 
 ### Item 1: R96.5 billion award against a R9.6 million contract
 
-**What stood out:** The largest award in the file, R96,464,420,000 for Gauteng - Agriculture and Rural Development tender `GT/GDENV/058/2025`, sits beside a linked contract of R9,646,442 (an exact 10,000× ratio). The tender is for a transaction advisor on a regional waste-facility feasibility study, where R9.6 million is plausible and R96.5 billion is not.
+**What stood out:** The largest award in the file, R96,464,420,000 for Gauteng - Agriculture and Rural Development tender `GT/GDENV/058/2025`, sits beside a linked contract of R9,646,442 (an exact 10,000× ratio). It alone makes up a third of the R287.0 billion total for awards with a non-zero linked contract; without it, those awards still total about 50 times their contracts. The tender is for a transaction advisor on a regional waste-facility feasibility study, where R9.6 million is plausible and R96.5 billion is not.
 
 **How it was detected:** Ranking awards by value and comparing top entries against linked contracts; the source JSON matches the CSV figures, ruling out a CSV-export quirk.
 
@@ -84,7 +84,7 @@ Each item below is a lead to inspect at source, not a conclusion about any buyer
 
 ### Item 2: No linked contract matches its award value
 
-**What stood out:** None of the 413 contract-linked awards matches its contract value: 58 contracts are zero and 355 differ. Among the 355 non-zero mismatches, 279 (79%) have an award value equal to the contract value with extra digits appended (133 with one extra digit, 145 with two, and 1 with four); of the remaining 76, 25 have an award below the contract and 51 above it. Across these 76, 8 are within 0.1% of ×10, ×100 or ×115 (×100 plus 15% VAT), 12 more are within 10% of ×10 or ×100, 7 carry a placeholder award (0, 1, 10 or 100) and 2 a contract of R1, leaving 47 without an obvious explanation.
+**What stood out:** None of the 413 contract-linked awards matches its contract value: 58 contracts are zero and 355 differ. Among the 355 non-zero mismatches, 279 (79%) have an award value equal to the contract value with extra digits appended (133 with one extra digit, 145 with two, and 1 with four). In 145 of the 279, the added digits are not all zeros (for example 85, 26 or 83), which looks like cents and would not come from simply multiplying by 10 or 100. Of the remaining 76, 25 have an award below the contract and 51 above it. Across these 76, 8 are within 0.1% of ×10, ×100 or ×115 (×100 plus 15% VAT), 12 more are within 10% of ×10 or ×100, 7 carry a placeholder award (0, 1, 10 or 100) and 2 a contract of R1, leaving 47 without an obvious explanation.
 
 **How it was detected:** Joining contracts to awards via `awardID` and comparing value strings digit by digit. The pattern recurs within individual buyers rather than reflecting a single buyer's convention (e.g., 16 of 35 linked awards at Cape Agulhas Municipality are roughly 100× their contract).
 
