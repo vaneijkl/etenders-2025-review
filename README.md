@@ -10,6 +10,18 @@ A reproducible data-quality review of award records in National Treasury's 2025 
 
 Each finding is a lead to check at source, not a conclusion about any buyer or supplier. No values are corrected or rescaled, and only public bodies are named.
 
+## Dashboard
+
+A one-page Power BI summary of the findings, built from [`output/clean_awards.csv`](output/clean_awards.csv):
+
+![Power BI dashboard: 2,043 awards, 38.4% flagged, R287.0bn in awards against R3.8bn in linked contracts; a histogram of award ÷ contract with tall bars at about 10× and 100×; and the 15 buyers with the most flagged awards](dashboard/eTenders_Results.png)
+
+- **Headline cards:** awards, share flagged, and award vs linked contract value for the 355 awards with a non-zero contract.
+- **Histogram:** award ÷ contract on a log scale, one bar per power of ten. Two tall bars, at about 10× and 100×, point to the missing decimal point.
+- **Flagged awards by buyer**, with a buyer filter that updates every visual.
+
+The cleaning and flag logic is all in SQL. Power BI only presents the results, so every number on the page can be rebuilt without it. Open [`dashboard/eTenders_Results.pbix`](dashboard/eTenders_Results.pbix) in Power BI Desktop to use the buyer filter.
+
 ## Read more
 
 - [**FINDINGS.md**](FINDINGS.md): the full write-up, with six review items, the evidence for each, innocent explanations, and outside checks.
@@ -46,6 +58,7 @@ sql/01-09_*.sql     one step each: stage, reconcile, clean, flags, digit pattern
 sql/check_expected.sql   asserts every published number
 sql/run_all.sql     runs everything in order
 output/             clean_awards.csv: one row per award, raw values plus flag columns
+dashboard/          Power BI dashboard (.pbix) and a picture of it
 FINDINGS.md         the write-up
 METHOD.md           the method, step by step
 ```
