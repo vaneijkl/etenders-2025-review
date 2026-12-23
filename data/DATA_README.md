@@ -11,7 +11,13 @@ Source: National Treasury eTenders OCDS open data, 2025 CSV file, from the Open 
 | `awards_suppliers.csv` | 2,043 | Unchanged from the source file. Supplier names are as published. |
 | `contracts.csv` | 413 | Unchanged from the source file. |
 
-Only these four files are needed to reproduce the analysis (see the project README).
+These four files and the portal amounts below are all that is needed to reproduce the analysis (see the project README).
+
+## Portal amounts (in `portal/`)
+
+`awards_2026-12-23.csv` has 6,380 rows, one per award: `award_id`, `portal_tender_id`, `portal_amount` in rands, `is_deleted` and `created`. It was read on 23 December 2026 from the public awarded-tenders list on https://www.etenders.gov.za/, and covers every award on the tenders in `awards.csv` that could be matched on award ID. `is_deleted` is the portal's own marker; the portal's pages do not show those awards.
+
+2,022 of the rows are awards in `awards.csv`. The other 21 awards in that file are not on the portal's list. For two awards (`57451` and `71390`) only the amount was read, so the other columns are blank. Supplier and contact details in the listing were not saved.
 
 ## What was changed
 

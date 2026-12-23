@@ -1,5 +1,6 @@
 -- Check the key numbers in the write-up that come from the data. Run after 01-03 (run_all.sql does this).
--- Figures taken from outside sources (published circulars, award lists) cannot be checked here.
+-- The portal comparison is checked against the saved copy of the portal amounts. Figures from other outside
+-- sources (published circulars, award lists) cannot be checked here.
 -- Each line compares an actual value with the expected one. Any mismatch stops the run with an error naming it.
 
 CREATE OR REPLACE TEMP TABLE checks (check_name VARCHAR, actual DOUBLE, expected DOUBLE);
@@ -83,7 +84,42 @@ SELECT 'cancelled tenders',      (SELECT count(*) FROM stg_main WHERE tender_sta
 SELECT 'complete tenders with an award', (SELECT count(*) FROM stg_main WHERE tender_status = 'complete' AND id IN (SELECT main_id FROM stg_awards)), 3 UNION ALL
 SELECT 'active tenders with an award',   (SELECT count(*) FROM stg_main WHERE tender_status = 'active' AND id IN (SELECT main_id FROM stg_awards)), 1966 UNION ALL
 -- concentration
-SELECT 'buyers with 25+ awards', (SELECT count(*) FROM (SELECT buyer_name FROM clean_awards WHERE NOT flag_duplicate_in_tender AND NOT flag_cancelled_tender GROUP BY 1 HAVING count(*) >= 25)), 17;
+SELECT 'buyers with 25+ awards', (SELECT count(*) FROM (SELECT buyer_name FROM clean_awards WHERE NOT flag_duplicate_in_tender AND NOT flag_cancelled_tender GROUP BY 1 HAVING count(*) >= 25)), 17 UNION ALL
+-- comparison with the portal
+SELECT 'portal: rows', (SELECT count(*) FROM stg_portal), 6380 UNION ALL
+SELECT 'portal: duplicate award ids', (SELECT count(*) - count(DISTINCT award_id) FROM stg_portal), 0 UNION ALL
+SELECT 'portal: comparison rows', (SELECT count(*) FROM portal_compare), 2043 UNION ALL
+SELECT 'portal: file is 100x portal', (SELECT count(*) FROM portal_compare WHERE portal_result = 'file is 100x portal'), 1015 UNION ALL
+SELECT 'portal: file is 10x portal', (SELECT count(*) FROM portal_compare WHERE portal_result = 'file is 10x portal'), 946 UNION ALL
+SELECT 'portal: zero in both', (SELECT count(*) FROM portal_compare WHERE portal_result = 'zero in both'), 54 UNION ALL
+SELECT 'portal: other difference', (SELECT count(*) FROM portal_compare WHERE portal_result = 'other difference'), 7 UNION ALL
+SELECT 'portal: not on the portal list', (SELECT count(*) FROM portal_compare WHERE portal_result = 'not on the portal list'), 21 UNION ALL
+SELECT 'portal: same non-zero value in both', (SELECT count(*) FROM portal_compare WHERE award_value_raw > 0 AND award_value_raw * 100 = portal_cents), 0 UNION ALL
+SELECT 'portal: 10x cases with a non-zero last cents digit', (SELECT count(*) FROM portal_compare WHERE portal_result = 'file is 10x portal' AND portal_cents % 10 <> 0), 0 UNION ALL
+SELECT 'portal: file total of matched awards (R bn)', (SELECT round(sum(award_value_raw) / 1e9, 1) FROM portal_compare WHERE portal_amount IS NOT NULL), 1395.2 UNION ALL
+SELECT 'portal: portal total of matched awards (R bn)', (SELECT round(sum(portal_amount) / 1e9, 1) FROM portal_compare), 22.8 UNION ALL
+SELECT 'portal: file values of R1bn or more', (SELECT count(*) FROM portal_compare WHERE portal_amount IS NOT NULL AND flag_value_ge_1bn), 210 UNION ALL
+SELECT 'portal: portal amounts of R1bn or more', (SELECT count(*) FROM portal_compare WHERE portal_amount >= 1e9), 1 UNION ALL
+SELECT 'portal: linked awards compared', (SELECT count(*) FROM portal_compare WHERE portal_amount IS NOT NULL AND contract_value_raw <> 0), 353 UNION ALL
+SELECT 'portal: linked award total (R bn)', (SELECT round(sum(portal_amount) / 1e9, 2) FROM portal_compare WHERE portal_amount IS NOT NULL AND contract_value_raw <> 0), 3.92 UNION ALL
+SELECT 'portal: linked contract total (R bn)', (SELECT round(sum(contract_value_raw) / 1e9, 2) FROM portal_compare WHERE portal_amount IS NOT NULL AND contract_value_raw <> 0), 3.8 UNION ALL
+SELECT 'portal: linked median ratio', (SELECT round(median(portal_amount / contract_value_raw), 2) FROM portal_compare WHERE portal_amount IS NOT NULL AND contract_value_raw <> 0), 1.0 UNION ALL
+SELECT 'portal: contract portal amount without its cents', (SELECT count(*) FROM portal_compare WHERE contract_result = 'portal amount without its cents'), 275 UNION ALL
+SELECT 'portal: contract exactly R1 apart', (SELECT count(*) FROM portal_compare WHERE contract_result = 'exactly R1 apart'), 5 UNION ALL
+SELECT 'portal: contract differs', (SELECT count(*) FROM portal_compare WHERE contract_result = 'differs'), 73 UNION ALL
+SELECT 'portal: flagged on file values', (SELECT count(*) FROM portal_compare WHERE portal_amount IS NOT NULL AND any_flag), 766 UNION ALL
+SELECT 'portal: flagged on portal amounts', (SELECT count(*) FROM portal_compare WHERE portal_amount IS NOT NULL AND any_flag_portal), 323 UNION ALL
+SELECT 'portal: placeholders that remain', (SELECT count(*) FROM portal_compare WHERE portal_cents IN (0, 100, 1000, 10000)), 211 UNION ALL
+SELECT 'portal: R96.5bn award, portal amount', (SELECT portal_amount FROM portal_compare WHERE award_value_raw = 96464420000), 964644200 UNION ALL
+SELECT 'portal: awards in the file marked deleted', (SELECT count(*) FROM portal_compare WHERE portal_deleted), 112 UNION ALL
+SELECT 'portal: awards with unknown status', (SELECT count(*) FROM portal_compare WHERE portal_amount IS NOT NULL AND portal_deleted IS NULL), 2 UNION ALL
+SELECT 'portal: contract differs, deleted entry', (SELECT count(*) FROM portal_compare WHERE contract_result = 'differs' AND portal_deleted), 15 UNION ALL
+SELECT 'portal: contract differs, live entry', (SELECT count(*) FROM portal_compare WHERE contract_result = 'differs' AND NOT portal_deleted), 58 UNION ALL
+SELECT 'portal: linked total without the largest award (R bn)', (SELECT round(sum(portal_amount) / 1e9, 2) FROM portal_compare WHERE contract_value_raw <> 0 AND award_value_raw < 96464420000), 2.95 UNION ALL
+SELECT 'portal: tenders matched', (SELECT count(*) FROM portal_tenders), 1964 UNION ALL
+SELECT 'portal: tenders where the file has the first award', (SELECT count(*) FROM portal_tenders WHERE first_in_file = first_on_portal), 1964 UNION ALL
+SELECT 'portal: tenders with more live awards than the file', (SELECT count(*) FROM portal_tenders WHERE live_on_portal > in_file), 301 UNION ALL
+SELECT 'portal: live awards on matched tenders', (SELECT sum(live_on_portal) FROM portal_tenders), 6025;
 
 -- Stop on the first mismatch, naming it.
 SELECT CASE WHEN count(*) = 0 THEN 'All ' || (SELECT count(*) FROM checks) || ' checks passed'

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Of the 7,214 tenders in the 2025 National Treasury eTenders Open Contracting Data Standard (OCDS) file, only 27.5% (1,987) have an award record. Of these awards, 38.4% (785 out of 2,043) trigger at least one data quality flag. Several large award figures appear inflated, including a consistent pattern of published decimal amounts with the decimal point missing. Therefore, raw rand values are flagged rather than corrected or ranked.
+Of the 7,214 tenders in the 2025 National Treasury eTenders Open Contracting Data Standard (OCDS) file, only 27.5% (1,987) have an award record. Of these awards, 38.4% (785 out of 2,043) trigger at least one data quality flag. Almost every award value in the file has lost its decimal point: of the 2,022 awards that could be compared with the eTenders portal, 1,961 (97%) are exactly 10 or 100 times the amount shown there (see [Comparison with the eTenders portal](#comparison-with-the-etenders-portal)). With portal amounts, the flag rate falls to 16.0%. The file also includes at least 112 awards that are deleted on the portal, and leaves out awards on many tenders that have several. Raw rand values are therefore flagged rather than corrected or ranked.
 
 ## Data and scope
 
@@ -41,26 +41,66 @@ All CSVs were loaded into DuckDB as text (`all_varchar = true`) with no type inf
 
 ## Data quality findings
 
-Across all 2,043 awards, 785 (38.4%) carry at least one flag, meaning raw award amounts cannot be taken at face value. Because individual flags overlap, row counts below sum to more than 785.
+Across all 2,043 awards, 785 (38.4%) carry at least one flag, meaning raw award amounts cannot be taken at face value. These counts describe the file as published; the same flags are recounted with portal amounts [below](#what-the-flags-look-like-with-portal-amounts). Because individual flags overlap, row counts below sum to more than 785.
 
 | Flag | Awards | Share of 2,043 | Reading |
 |---|---:|---:|---|
 | Placeholder value (0, 1, 10 or 100) | 213 | 10.4% | Likely stand-ins rather than actual prices |
-| Value of R1 billion or more | 212 | 10.4% | Verify at source; some may be genuine |
-| Linked contract differs from award | 355 | 17.4% | Includes awards resembling contract values with digits appended (Item 2) |
+| Value of R1 billion or more | 212 | 10.4% | Almost all caused by the lost decimal point: of the 210 found on the portal, one is R1 billion or more there |
+| Linked contract differs from award | 355 | 17.4% | Mostly the lost decimal point; 73 still differ by more than R1 on portal amounts, 15 of them deleted awards (Item 2) |
 | Linked contract has zero value | 58 | 2.8% | Contract value missing or not entered |
 | On a cancelled tender | 18 | 0.9% | Awarded before cancellation, or tender status not updated |
-| Possible duplicate (same tender, supplier title and value) | 4 | 0.2% | On `HP08-2026SSP`, the buyer's circular points to double entries (Item 3) |
+| Possible duplicate (same tender, supplier title and value) | 4 | 0.2% | On `HP08-2026SSP`, the buyer entered the list twice (Item 3) |
 | Supplier record naming multiple entities | 1 | under 0.1% | Supplier record listing several CSD numbers; about 15 further awards name a JV or consortium without this marker |
 | **Any flag** | **785** | **38.4%** | |
 | No flag raised | 1,258 | 61.6% | See note below |
 
-**Reading the unflagged group:** Because all 413 awards with a linked contract are already flagged, the 1,258 unflagged awards are strictly those with no linked contract to compare against. "No flag" simply means none of these checks fired, not that a value is accurate, since a rescaled amount within plausible bounds would pass every check. The flag rate is 100% (413 of 413) with a linked contract and 22.8% (372 of 1,630) without one, so comparing flag counts between buyers partly measures who publishes contracts.
+**Reading the unflagged group:** Because all 413 awards with a linked contract are already flagged, the 1,258 unflagged awards are strictly those with no linked contract to compare against. "No flag" simply means none of these checks fired, not that a value is accurate, and most unflagged values have lost their decimal point too. The flag rate is 100% (413 of 413) with a linked contract and 22.8% (372 of 1,630) without one, so comparing flag counts between buyers partly measures who publishes contracts.
+
+### Comparison with the eTenders portal
+
+The portal's public awarded-tenders list uses the same award IDs as the open data. Its amounts were read on 23 December 2026 and matched to the file on award ID.
+
+| Result | Awards |
+|---|---:|
+| File value is exactly 100 times the portal amount | 1,015 |
+| File value is exactly 10 times the portal amount | 946 |
+| Zero in both | 54 |
+| Some other difference | 7 |
+| Not on the portal's awarded list (18 are on cancelled tenders) | 21 |
+
+For example, award `42288` is `R194 254,70` on the portal and `1942547` in the file. No non-zero award has the same value in both places. All 946 of the 10× cases have a zero as the last cents digit, which fits the decimal point being removed after a trailing zero was dropped. Another 331 awards with a trailing zero are 100× instead, so the zero was not always dropped.
+
+The 2,022 matched awards total R1,395.2 billion in the file and R22.8 billion on the portal.
+
+**The seven other differences:** Five Justice awards have a value in the file but R0,00 on the portal, one Justice award is 0 in the file but R20,946,780.65 on the portal, and one Free State - Public Works award is 97 in the file and R0,10 on the portal.
+
+**Where the point was lost:** National Treasury's OCDS API returned the same value without the decimal point for the one award checked against it on 23 December 2026 (`42288`), so the fault is already in the source data for that award, not only in the CSV file.
+
+**Deleted awards:** The portal's data marks some awards as deleted, and its pages do not show them. At least 112 of the 2,022 matched awards are marked this way (two could not be checked), including 15 of the 210 matched awards of R1 billion or more. The open data gives no sign of this: every award in the file has the status `active`.
+
+**Missing awards:** The file holds more than one award for only 42 tenders. On the portal, 301 of the 1,964 matched tenders have more live awards than the file does. In all 1,964, the file includes the first award entered, even where that entry was later deleted. The matched tenders have 6,025 live awards on the portal and 2,020 awards in the file, although one tender alone accounts for 1,563 of the portal's. Why the file holds these awards and not the others is not known.
+
+**Limits:** The portal and the open data come from the same system. The comparison shows that the open data lost the decimal point; it does not prove that the amounts entered on the portal are right (for example, all 12 live awards on City of Cape Town tender `168S/2024/25` show the same R530,000,000.00). The portal is live, so its amounts may have changed since the open data was exported.
+
+### What the flags look like with portal amounts
+
+For the 2,022 awards found on the portal, 766 (37.9%) are flagged on the file's values and 323 (16.0%) on portal amounts. The recount uses the same rules, except that a contract within R1 of the portal amount counts as a match.
+
+| Flag | File values | Portal amounts |
+|---|---:|---:|
+| Placeholder value (0, 1, 10 or 100) | 212 | 211 |
+| Value of R1 billion or more | 210 | 1 |
+| Linked contract differs from award | 353 | 73 |
+| Linked contract has zero value | 57 | 57 |
+| **Any flag** | **766** | **323** |
+
+The other flags do not depend on the decimal point. Both columns include the awards marked as deleted.
 
 ### Other observations
 
 - Tender `value` is `0` across all 7,214 records, providing no usable estimated value in `main`.
-- None of the values in `awards` (2,043) or `contracts` (413) contains a decimal point, despite rand amounts normally including cents.
+- None of the values in `awards` (2,043) or `contracts` (413) contains a decimal point, although the portal shows award amounts with cents.
 - Supplier name hygiene shows 33 bracket-wrapped names, 125 with stray spaces, 1 blank, and 9 normalised names appearing under multiple supplier IDs (1,694 supplier IDs vs. 1,723 raw names, 1,698 trimmed names and 1,693 names after bracket stripping).
 - New tenders drop to 121 in December compared with 415–857 in every other month, which could reflect seasonality or a publishing lag.
 - In 2,041 of the 2,043 award records (the other 2 are blank), `award_description` holds supplier classification values rather than descriptions (EME 1,546, GEN 261 and QSE 188, plus smaller categories such as "Private Company" and "Large Enterprise"), and the award title equals the supplier name in all 2,043 records.
@@ -70,29 +110,40 @@ Across all 2,043 awards, 785 (38.4%) carry at least one flag, meaning raw award 
 
 Each item below is a lead to inspect at source, not a conclusion about any buyer or supplier, and names only public bodies rather than private suppliers.
 
-### Item 1: R96.5 billion award against a R9.6 million contract
+### Item 1: R96.5 billion award that was deleted on the portal
 
-**What stood out:** The largest award in the file, R96,464,420,000 for Gauteng - Agriculture and Rural Development tender `GT/GDENV/058/2025`, sits beside a linked contract of R9,646,442 (an exact 10,000× ratio). It alone makes up a third of the R287.0 billion total for awards with a non-zero linked contract; without it, those awards still total about 50 times their contracts. The tender is for a transaction advisor on a regional waste-facility feasibility study, where R9.6 million is plausible and R96.5 billion is not.
+**What stood out:** The largest award in the file, R96,464,420,000 for Gauteng - Agriculture and Rural Development tender `GT/GDENV/058/2025`, sits beside a linked contract of R9,646,442 (an exact 10,000× ratio). It makes up a third of the R287.0 billion total for awards with a non-zero linked contract; without it, those awards still total about 50 times their contracts.
 
-**How it was detected:** Ranking awards by value and comparing top entries against linked contracts; the source JSON matches the CSV figures, ruling out a CSV-export quirk.
+**What the portal shows:** This award was a data-entry mistake that the buyer corrected. The portal's data has two awards for the tender, both created on 6 March 2026:
 
-**Possible innocent explanations:** A keying error in the award field, or a non-award figure (such as a programme ceiling) entered there.
+| Award ID | Created | Amount | Status |
+|---|---|---:|---|
+| 62910 | 13:01 | R964,644,200.00 | Deleted |
+| 62911 | 13:03 | R9,646,442.00 | Live, and equal to the contract |
 
-**A reviewer might check:** The signed award letter referenced on the contract record and the published award notice to confirm the approved amount, as well as the contract's recorded signing date (28 July 2026) and start date (2 April 2026).
+The first amount looks like the second typed without its decimal point. The open data kept the deleted award, removed the decimal point again to give R96,464,420,000, and left out the corrected award.
 
-**Outside checks & limits:** No news coverage turned up, and a public tender aggregator lists the award (dated 25 February 2026) as unconfirmed. While the 10,000× ratio resembles Item 2's digit pattern, it is unconfirmed here and applies to one record only.
+**How it was detected:** Ranking awards by value, comparing the top entries with linked contracts, and then looking the tender up on the portal. The source JSON has the same figure as the CSV. That shows only that the CSV copied it faithfully, not that the figure was right.
 
-### Item 2: No linked contract matches its award value
+**A reviewer might check:** Why the open data includes deleted awards and leaves out their replacements.
 
-**What stood out:** None of the 413 contract-linked awards matches its contract value: 58 contracts are zero and 355 differ. Among the 355 non-zero mismatches, 279 (79%) have an award value equal to the contract value with extra digits appended (133 with one extra digit, 145 with two, and 1 with four). In 145 of the 279, the added digits are not all zeros (for example 85, 26 or 83), which looks like cents and would not come from simply multiplying by 10 or 100. Of the remaining 76, 25 have an award below the contract and 51 above it. Across these 76, 8 are within 0.1% of ×10, ×100 or ×115 (×100 plus 15% VAT), 12 more are within 10% of ×10 or ×100, 7 carry a placeholder award (0, 1, 10 or 100) and 2 a contract of R1, leaving 47 without an obvious explanation.
+**Outside checks & limits:** The tender is for a transaction advisor on a regional waste-facility feasibility study, which fits R9.6 million. The signed award letter has not been seen.
+
+### Item 2: No linked contract matches its award value in the file
+
+**In short:** The lost decimal point causes most of this. On portal amounts, 275 of the 353 awards with a non-zero contract equal their contract once the cents are removed, 5 are exactly R1 apart, and 73 still differ. Of those 73, 15 are awards deleted on the portal. The other 58 are the leads.
+
+**What stood out:** None of the 413 contract-linked awards matches its contract value: 58 contracts are zero and 355 differ. Among the 355 non-zero mismatches, 279 (79%) have an award value equal to the contract value with extra digits appended (133 with one extra digit, 145 with two, and 1 with four). In 145 of the 279, the added digits are not all zeros (for example 85, 26 or 83), which looks like cents and would not come from simply multiplying by 10 or 100. Of the remaining 76, 25 have an award below the contract and 51 above it. Across these 76, 8 are within 0.1% of ×10, ×100 or ×115 (×100 plus 15% VAT), 12 more are within 10% of ×10 or ×100, 7 carry a placeholder award (0, 1, 10 or 100) and 2 a contract of R1, leaving 47 without an obvious explanation from the file alone.
+
+**What the portal shows:** For the 353 awards found there, the awards total R3.92 billion against R3.80 billion in contracts (R2.95 billion without the deleted R964.6 million award in Item 1), and the median award equals its contract (1.0×, against 10× in the file). The contract values are in whole rands, so contracts lost their cents rather than their decimal point. Of the 73 that still differ, the portal amount is below the contract in 49 and above it in 24, and 6 of them have a placeholder amount on the portal.
 
 **How it was detected:** Joining contracts to awards via `awardID` and comparing value strings digit by digit. The pattern recurs within individual buyers rather than reflecting a single buyer's convention (e.g., 16 of 35 linked awards at Cape Agulhas Municipality are roughly 100× their contract).
 
-**Possible innocent explanations:** Contract values may be rounded or truncated, cover a different scope or term, or be tracked in another system. Stripping decimal points from award values would also produce this pattern, consistent with having zero decimal points across both tables and with spot checks below where whole-rand contracts match published values while award figures appear decimal-stripped.
+**Possible innocent explanations for the 58:** The contract may cover a different scope or term, include or exclude VAT, or be tracked in another system, and either figure may be a data-entry error.
 
-**A reviewer might check:** Published award notices for a cross-buyer sample covering each mismatch pattern, alongside publisher definitions for award and contract value fields.
+**A reviewer might check:** Award letters and signed contracts for the 58 awards, starting with the largest differences.
 
-**Limits:** Only 413 of 2,043 awards (20.2%) have a linked contract, so the pattern cannot be assumed across the other 1,630 awards, which is why rand values are excluded from rankings here.
+**Limits:** Only 413 of 2,043 awards (20.2%) have a linked contract, so the other 1,630 cannot be compared with a contract. The portal comparison covers 1,612 of those and shows the same decimal fault.
 
 ### Item 3: Very large pharmaceutical awards with repeated rows (HP08-2026SSP)
 
@@ -100,11 +151,13 @@ Each item below is a lead to inspect at source, not a conclusion about any buyer
 
 **How it was detected:** Duplicate entries surfaced in the top 20 awards by value and were confirmed via a duplicate check on tender, supplier title, and value (4 duplicate rows in the entire file, 2 on this tender).
 
-**Outside check (Health circular):** Multiplying item quantities by delivered unit prices in the Department of Health's [`HP08-2026SSP` contract circular (3 August 2026)](https://www.health.gov.za/wp-content/uploads/2026/08/HP08-2026SSP_Contract-Circular-3-Aug-2026.pdf) gives R5,532,369.76 (recorded as R553,236,976), R1,301,181.70 (recorded as R13,011,817), and R131,524,211.69 (recorded as R13,152,421,169). Each file figure matches the circular total with the decimal point removed (dropping a trailing zero after the decimal on the middle figure), and each repeated row equals a supplier's full total rather than a separate line item. The circular lists over 20 suppliers, whereas the file shows three.
+**Outside check (Health circular):** Multiplying item quantities by delivered unit prices in the Department of Health's [`HP08-2026SSP` contract circular (3 August 2026)](https://www.health.gov.za/wp-content/uploads/2026/08/HP08-2026SSP_Contract-Circular-3-Aug-2026.pdf) gives R5,532,369.76 (recorded as R553,236,976), R1,301,181.70 (recorded as R13,011,817), and R131,524,211.69 (recorded as R13,152,421,169). The portal shows the same three totals as the circular. Each file figure matches the circular total with the decimal point removed (dropping a trailing zero after the decimal on the middle figure), and each repeated row equals a supplier's full total rather than a separate line item. The circular lists over 20 suppliers, whereas the file shows three.
 
-**Possible innocent explanations:** Multi-year national supply panels can be large, but matching decimal-stripped circular totals points to data capture rather than a true R13 billion award; distinct award IDs (`74217` vs. `74244`, and `74229` vs. `74256`) may simply reflect how duplicate entries were logged.
+**What the portal shows:** The buyer entered the list of awards twice on 5 August 2026, at 10:43 and 10:52, and the first set is marked as deleted. The file has three awards from the deleted set (`74215`, `74217` and `74229`) and two from the live one (`74244` and `74256`), which is why two amounts appear twice. The portal has 25 live awards for this tender.
 
-**A reviewer might check:** Item-level calculations against the circular and why only three of the 20+ suppliers appear in the file.
+**Possible innocent explanations:** Multi-year national supply panels can be large, but matching decimal-stripped circular totals shows this is a data fault rather than a true R13 billion award.
+
+**A reviewer might check:** Item-level calculations against the circular, and why the file has only five of the portal's awards for this tender.
 
 **Limits:** Totals were calculated manually from item lines for one tender and three suppliers only, and most suppliers on the circular are absent from the file.
 
@@ -154,19 +207,19 @@ Each item below is a lead to inspect at source, not a conclusion about any buyer
 
 **A reviewer might check:** Whether the five tenders fall in the same category, whether each used open competition, and the supplier's share across the buyer's full award records.
 
-**Limits:** At 30 awards, one or two records shift percentages noticeably; across the other 16 buyers, top-supplier shares range from 2.2% to 8.0% and HHI sits at most 1.6× the floor.
+**Limits:** The file is missing awards on some of these tenders: the portal has 71 live awards on the same 30 tenders, so the supplier's true share may be quite different. At 30 awards, one or two records shift percentages noticeably; across the other 16 buyers, top-supplier shares range from 2.2% to 8.0% and HHI sits at most 1.6× the floor.
 
 ## Checks against outside sources
 
-High-value or unusual records were cross-checked against news and buyers' published materials, yielding results on the Health circular and nine spot-checked awards.
+Besides the [portal comparison](#comparison-with-the-etenders-portal), high-value or unusual records were cross-checked against news and buyers' published materials, yielding results on the Health circular and nine spot-checked awards.
 
-- **Gauteng, R96.5 billion award (Item 1):** Unverified, no news coverage found, and an aggregator listing marks the value unconfirmed.
-- **Health, HP08-2026SSP (Item 3):** Confirmed for three suppliers against the buyer's contract circular as decimal-stripped totals; demonstrates a pattern on one tender rather than across the whole dataset.
-- **City of Cape Town, 168S/2024/25:** Unverified, not found in the City's monthly Tenders Awarded lists for March–November 2025 (parsed via an extraction tool, so truncation is possible), and may appear under another month or format.
-- **Magalies Water, RFB/MW/314/2025-26:** Neither confirmed nor contradicted, the notice of intent to award (9 March 2026) states no value.
+- **Gauteng, R96.5 billion award (Item 1):** Deleted on the portal and replaced by R9,646,442.00, which equals the contract.
+- **Health, HP08-2026SSP (Item 3):** Confirmed for three suppliers against the buyer's contract circular as decimal-stripped totals; the portal comparison shows the same fault across the dataset.
+- **City of Cape Town, 168S/2024/25:** The file has two awards: R53 billion (R530,000,000.00 on the portal, repeated on all 12 live awards) and one that is deleted on the portal. Not confirmed by the buyer: not found in the City's monthly Tenders Awarded lists for March–November 2025 (parsed via an extraction tool, so truncation is possible), and may appear under another month or format.
+- **Magalies Water, RFB/MW/314/2025-26:** R536,627,690.86 on the portal (R53.7 billion in the file). Neither confirmed nor contradicted by the buyer: the notice of intent to award (9 March 2026) states no value.
 - **News:** Targeted searches for these tenders and amounts found no reporting (a general TimesLive oversight piece did not cover these records).
 
-**Spot checks of nine more awards:** Comparing file award values against buyer disclosures or aggregators citing the eTenders ID showed every checked award equalled the published figure with its decimal point removed (sometimes dropping trailing zeros after the decimal, producing ×10 instead of ×100); where a contract was linked, it matched the published amount in whole rands, pointing to the award field as the faulty one.
+**Spot checks of nine more awards:** Comparing file award values against buyer disclosures or aggregators citing the eTenders ID showed every checked award equalled the published figure with its decimal point removed (sometimes dropping trailing zeros after the decimal, producing ×10 instead of ×100); where a contract was linked, it matched the published amount in whole rands, pointing to the award field as the faulty one. All nine agree with the portal amounts, to the nearest rand where the published figure has no cents.
 
 | Buyer and tender | File award (linked contract) | Published value | Source |
 |---|---:|---:|---|
@@ -180,4 +233,4 @@ High-value or unusual records were cross-checked against news and buyers' publis
 | Cape Agulhas, Q24-2024-25 | 561,432 (56,143) | 56,143 | tenders-sa.org |
 | Eskom, OLT2126210 | 5,000,000 (500,000) | 500,000 (approval figure, not the award value) | Bidsstack |
 
-**Limits of the spot checks:** Four of the nine are at Justice and selection was opportunistic (based on what was published online), not random. The tenders-sa.org and Bidsstack pages cite eTenders IDs rather than acting as independent sources, though their properly scaled numbers point to an export issue rather than the portal itself, and the Eskom figure is an approval amount. SARS and SALGA could not be checked due to missing published values despite having many linked contracts, and attributing the error to the award field relies on linked contracts matching whole-rand published figures where available.
+**Limits of the spot checks:** Four of the nine are at Justice and selection was opportunistic (based on what was published online), not random. The tenders-sa.org and Bidsstack pages cite eTenders IDs rather than acting as independent sources, and the Eskom figure is an approval amount. SARS and SALGA had no other published values to check against, although their awards are covered by the portal comparison.

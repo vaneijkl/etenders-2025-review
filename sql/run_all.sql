@@ -27,4 +27,6 @@
 .read sql/08_value_bands.sql
 .print '== 09 export -> output/clean_awards.csv'
 .read sql/09_export.sql
+.print '== 10 portal check'
+.read sql/10_portal_check.sql
 .print '== done'

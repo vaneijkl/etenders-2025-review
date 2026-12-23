@@ -12,6 +12,7 @@ Run it from the repository root. It stops at the first error, and [`sql/check_ex
 
 - **Source:** National Treasury eTenders OCDS open data, 2025 CSV file, from the [Open Contracting Partnership data registry](https://data.open-contracting.org/en/publication/143).
 - **Files used**, in [`data/2025/`](data/2025/): `main.csv`, `awards.csv`, `awards_suppliers.csv`, `contracts.csv`.
+- **Portal amounts**, in [`data/portal/`](data/portal/): award ID, tender ID, amount, deleted marker and creation time for 6,380 awards on the eTenders portal's awarded-tenders list, read on 23 December 2026. They cover every award on the tenders in the file that could be matched, so 2,022 of them are awards in the file.
 - Contact details (names, email addresses and phone numbers) are held in the source. None of the queries selects them. [`data/DATA_README.md`](data/DATA_README.md) explains how the published copy was prepared: the four contact columns and two unused free-text columns were removed from `main.csv`, and email addresses, phone numbers and one meeting passcode in the remaining free text were replaced with placeholders. Nothing else was changed.
 
 ## Steps
@@ -20,7 +21,7 @@ Run it from the repository root. It stops at the first error, and [`sql/check_ex
 
 Every column is loaded as text (`all_varchar = true`), so DuckDB guesses no types. Numbers are converted later with `TRY_CAST`.
 
-Expected rows: main 7,214 · awards 2,043 · awards_suppliers 2,043 · contracts 413.
+Expected rows: main 7,214 · awards 2,043 · awards_suppliers 2,043 · contracts 413 · portal 6,380.
 
 ### 2. Reconcile the joins — [`02_reconcile.sql`](sql/02_reconcile.sql)
 
@@ -36,6 +37,7 @@ The same file guards the numeric casts. A value that fails to cast becomes `NULL
 - **Supplier names** are trimmed. Outer brackets are removed only when they wrap the whole name: `(EXAMPLE TRADING (PTY) LTD.)` becomes `EXAMPLE TRADING (PTY) LTD.`, but a name listing several bracketed companies, such as `(A) … - (B)`, is kept as published. The cleaned name is for display only: flags read the raw name and grouping uses `supplier_id`.
 - **`DOUBLE`** stores every value here exactly: the largest is under R100 billion, far below 2<sup>53</sup>.
 - **`any_flag`**, in the view `clean_awards_flagged`, is true when any of the seven `flag_*` columns is true. `has_contract` is not a flag.
+- **`portal_compare`** is a view that puts each award beside its portal amount. Only the checks and step 10 use it; the flags and the exported file describe the published data.
 
 ### 4. Flag counts — [`04_flag_counts.sql`](sql/04_flag_counts.sql)
 
@@ -61,7 +63,7 @@ This finds awards whose value is the contract value with extra digits appended. 
 
 Expected: 1 extra digit 133 · 2 extra digits 145 · 4 extra digits 1 (279 of the 355 non-zero mismatches). In 145 of the 279, the added digits are not all zeros. The same check is in [`check_expected.sql`](sql/check_expected.sql).
 
-The same file computes the headline. For the 355 awards with a non-zero linked contract, awards total **R287.0 billion** against **R3.8 billion** in contracts (75.5×), and the median award is 10.0× its contract. This is illustrative: contract values are not verified either, though in every spot check a linked contract matched the published amount in whole rand.
+The same file computes the headline. For the 355 awards with a non-zero linked contract, awards total **R287.0 billion** against **R3.8 billion** in contracts (75.5×), and the median award is 10.0× its contract. This shows the size of the fault, not real spending: step 10 repeats it with portal amounts.
 
 ### 6. Coverage by buyer — [`06_coverage.sql`](sql/06_coverage.sql)
 
@@ -81,10 +83,26 @@ Counts awards in value bands, to show how award values are spread. Upper edges a
 
 Writes [`output/clean_awards.csv`](output/clean_awards.csv) from `clean_awards_flagged`, so it includes the `any_flag` column. Rows are sorted by `award_id`, so every rebuild writes an identical file. Without the `ORDER BY`, DuckDB writes rows in whatever order its parallel threads finish: the content is the same, but the row order can change between runs.
 
+### 10. Compare with the portal — [`10_portal_check.sql`](sql/10_portal_check.sql)
+
+Matches each award to its amount on the eTenders portal by award ID. Portal amounts are held as whole cents, so the 10× and 100× tests are exact.
+
+Expected: 1,015 at 100× · 946 at 10× · 54 zero in both · 7 other differences · 21 not on the portal list.
+
+For the 353 awards with a portal amount and a non-zero contract, portal amounts total R3.92 billion against R3.80 billion in contracts, and the median ratio is 1.0. The contract equals the portal amount without its cents for 275, is exactly R1 apart for 5, and differs for 73.
+
+The flags are then recounted with portal amounts, counting a contract within R1 as a match: 323 of 2,022, against 766 on the file's values.
+
+The last two queries look at what the file includes. Expected: 112 awards marked deleted on the portal, 2 with unknown status; 1,964 tenders matched, 301 with more live awards on the portal than in the file, and 1,964 where the file has the first award entered.
+
+The portal amounts are a saved copy, so this step does not contact the portal. The portal is live, and its amounts may change.
+
 ## Known limits
 
 - The file has no award date, so a financial-year cut is not possible. The tender start date (`date`) is used for all 7,214 records.
 - Only 413 of the 2,043 awards (20.2%) have a linked contract, so only these can be tested against a contract value.
+- The file includes awards that are deleted on the portal and leaves out others, so counts of awards per buyer or supplier (steps 6 and 7) describe the file, not all awards made.
+- The portal and the open data come from the same system, so agreement between them does not prove an amount is right.
 - Award values cannot be taken at face value, so no ranking or total in this work uses them, apart from the clearly labelled headline comparison in step 5.
 - `tender_status` has no simple open/closed meaning: `active` indicates that a tender has received an award.
 - Coverage is uneven between buyers, so comparisons between buyers reflect reporting as much as buying.
