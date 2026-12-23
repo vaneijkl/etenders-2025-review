@@ -13,7 +13,7 @@ Run it from the repository root. It stops at the first error, and [`sql/check_ex
 - **Source:** National Treasury eTenders OCDS open data, 2025 CSV file, from the [Open Contracting Partnership data registry](https://data.open-contracting.org/en/publication/143).
 - **Files used**, in [`data/2025/`](data/2025/): `main.csv`, `awards.csv`, `awards_suppliers.csv`, `contracts.csv`.
 - **Portal amounts**, in [`data/portal/`](data/portal/): award ID, tender ID, amount, deleted marker and creation time for 6,380 awards on the eTenders portal's awarded-tenders list, read on 23 December 2026. They cover every award on the tenders in the file that could be matched, so 2,022 of them are awards in the file.
-- Contact details (names, email addresses and phone numbers) are held in the source. None of the queries selects them. [`data/DATA_README.md`](data/DATA_README.md) explains how the published copy was prepared: the four contact columns and two unused free-text columns were removed from `main.csv`, and email addresses, phone numbers and one meeting passcode in the remaining free text were replaced with placeholders. Nothing else was changed.
+- Contact details (names, email addresses and phone numbers) are held in the source. None of the queries selects them. [`data/DATA_README.md`](data/DATA_README.md) explains how the published copy was prepared: the four contact columns and two unused free-text columns were removed from `main.csv`, and email addresses, phone numbers, the names beside them and one meeting passcode in the remaining free text were replaced with placeholders. Nothing else was changed.
 
 ## Steps
 

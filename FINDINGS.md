@@ -23,7 +23,7 @@ Every finding below describes a partial slice of South African public procuremen
 
 **Status field:** In this file, `active` marks tenders that have been awarded (1,966 out of 1,971), whereas only three out of 4,100 `complete` tenders have been awarded. Therefore, the status field cannot be used to determine whether a tender is still open.
 
-**Personal information and the shared data:** The source includes contact details (names, email addresses, telephone and fax numbers) for tender officials in dedicated columns and free-text fields, none of which are used here. In the published raw data copy, the four contact columns and two unused free-text columns (special conditions and briefing venue, which also held online meeting passcodes) were removed from `main`, email addresses and South African phone numbers in the remaining free text were replaced with placeholders, and only the four needed tables were included.
+**Personal information and the shared data:** The source includes contact details (names, email addresses, telephone and fax numbers) for tender officials in dedicated columns and free-text fields, none of which are used here. In the published raw data copy, the four contact columns and two unused free-text columns (special conditions and briefing venue, which also held online meeting passcodes) were removed from `main`, email addresses, South African phone numbers and the names beside them in the remaining free text were replaced with placeholders, and only the four needed tables were included.
 
 ## Reconciliation and method
 
